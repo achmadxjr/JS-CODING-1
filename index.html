@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Battle Arena</title>
+
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background: linear-gradient(135deg, #0a0f24, #091833);
+        }
+
+        .shake {
+            animation: shake 0.3s;
+        }
+
+        @keyframes shake {
+            0% { transform: translate(0, 0); }
+            25% { transform: translate(5px, 0); }
+            50% { transform: translate(0, 0); }
+            75% { transform: translate(-5px, 0); }
+            100% { transform: translate(0, 0); }
+        }
+
+        .active {
+            box-shadow: 0 0 20px #00d9ff;
+            border-color: #00d9ff !important;
+        }
+
+        #battle-log {
+            height: 200px;
+            overflow-y: auto;
+            background: rgba(0,0,0,0.3);
+            padding: 12px;
+            border-radius: 10px;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 4px;
+            border-left: 3px solid #00d9ff;
+            padding-left: 8px;
+        }
+    </style>
+</head>
+
+<body class="text-white p-6">
+
+    <h1 class="text-4xl font-extrabold text-center mb-8">NEON BATTLE ARENA</h1>
+
+    <h2 id="game-status" class="text-center text-xl mb-5">Giliran: Player 1</h2>
+
+    <!-- Arena -->
+    <div class="grid grid-cols-2 gap-6">
+
+        <!-- PLAYER 1 -->
+        <div id="card-p1" class="bg-[#111a3a] p-6 rounded-2xl shadow-lg border border-blue-500">
+            <h2 class="text-2xl font-bold mb-4 text-blue-300" id="name-p1">PLAYER 1</h2>
+
+            <!-- HP -->
+            <p class="text-sm mb-1">HP: <span id="hp-text-p1">100/100</span></p>
+            <div class="w-full bg-gray-700 h-4 rounded mb-3">
+                <div id="bar-hp-p1" class="bg-blue-500 h-4 rounded" style="width:100%"></div>
+            </div>
+
+            <!-- ENERGI -->
+            <p class="text-sm mb-1">Energi: <span id="en-text-p1">10/10</span></p>
+            <div class="w-full bg-gray-700 h-3 rounded mb-5">
+                <div id="bar-en-p1" class="bg-green-400 h-3 rounded" style="width:100%"></div>
+            </div>
+
+            <!-- Controls -->
+            <div class="mt-6 space-x-2" id="controls-p1">
+                <button onclick="aksiPemain('serang',1)" class="px-4 py-2 bg-blue-600 rounded-lg hover:bg-blue-500">Attack</button>
+                <button onclick="aksiPemain('skill',1)" class="px-4 py-2 bg-purple-600 rounded-lg hover:bg-purple-500">Skill</button>
+                <button onclick="aksiPemain('makan',1)" class="px-4 py-2 bg-green-600 rounded-lg hover:bg-green-500">Heal</button>
+            </div>
+        </div>
+
+        <!-- PLAYER 2 -->
+        <div id="card-p2" class="bg-[#111a3a] p-6 rounded-2xl shadow-lg border border-red-500">
+            <h2 class="text-2xl font-bold mb-4 text-red-300" id="name-p2">PLAYER 2</h2>
+
+            <!-- HP -->
+            <p class="text-sm mb-1">HP: <span id="hp-text-p2">100/100</span></p>
+            <div class="w-full bg-gray-700 h-4 rounded mb-3">
+                <div id="bar-hp-p2" class="bg-red-500 h-4 rounded" style="width:100%"></div>
+            </div>
+
+            <!-- ENERGI -->
+            <p class="text-sm mb-1">Energi: <span id="en-text-p2">10/10</span></p>
+            <div class="w-full bg-gray-700 h-3 rounded mb-5">
+                <div id="bar-en-p2" class="bg-yellow-400 h-3 rounded" style="width:100%"></div>
+            </div>
+
+            <!-- Controls -->
+            <div class="mt-6 space-x-2" id="controls-p2">
+                <button onclick="aksiPemain('serang',2)" class="px-4 py-2 bg-red-600 rounded-lg hover:bg-red-500">Attack</button>
+                <button onclick="aksiPemain('skill',2)" class="px-4 py-2 bg-purple-600 rounded-lg hover:bg-purple-500">Skill</button>
+                <button onclick="aksiPemain('makan',2)" class="px-4 py-2 bg-yellow-600 rounded-lg hover:bg-yellow-500">Heal</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Log Pertarungan -->
+    <div class="mt-8">
+        <h2 class="text-xl mb-2">Battle Log</h2>
+        <div id="battle-log"></div>
+    </div>
+
+    <!-- Tombol Reset -->
+    <div class="text-center mt-6">
+        <button onclick="resetGame()" class="px-6 py-3 bg-cyan-600 rounded-lg hover:bg-cyan-500 font-bold">RESET GAME</button>
+    </div>
+
+    <script>
+        function Pemain(nama, maxHp, energiAwal) {
+            let pemain = {};
+            
+            pemain.nama = nama;
+            pemain.maxHp = maxHp;
+            pemain.hp = maxHp;
+            pemain.energi = energiAwal;
+            pemain.maxEnergi = energiAwal;
+
+            pemain.serang = function(musuh) {
+                let damage = Math.floor(Math.random() * 10) + 5; // 5-14 DMG
+                musuh.terimaDamage(damage);
+                return { tipe: 'serang', dmg: damage };
+            };
+
+            pemain.skill = function(musuh) {
+                if (this.energi < 5) {
+                    return { tipe: 'gagal', msg: 'Energi tidak cukup!' };
+                }
+                this.energi -= 5;
+                let damage = Math.floor(Math.random() * 15) + 15; // 15-29 DMG
+                musuh.terimaDamage(damage);
+                return { tipe: 'skill', dmg: damage };
+            };
+
+            pemain.makan = function() {
+                let pulihEnergi = 4;
+                let pulihHp = 10;
+                
+                this.energi += pulihEnergi;
+                this.hp += pulihHp;
+
+                if(this.energi > this.maxEnergi) this.energi = this.maxEnergi;
+                if(this.hp > this.maxHp) this.hp = this.maxHp;
+
+                return { tipe: 'makan', pulihE: pulihEnergi, pulihH: pulihHp };
+            };
+
+            pemain.terimaDamage = function(damage) {
+                this.hp -= damage;
+                if (this.hp < 0) this.hp = 0;
+            };
+
+            return pemain;
+        }
+
+        // INISIALISASI PEMAIN
+        let p1 = Pemain('ACHMAD', 100, 10);
+        let p2 = Pemain('FAHRUL', 100, 10);
+
+        let giliran = 1; // 1 = P1, 2 = P2
+        let gameSelesai = false;
+
+        updateUI();
+        tulisLog("Sistem Online. MODE: Player vs Player");
+
+        // SISTEM AKSI
+        function aksiPemain(aksi, pemainKe) {
+            if (gameSelesai) return;
+            if (pemainKe !== giliran) return; // Anti curang
+
+            let hasil;
+            let pelaku = pemainKe === 1 ? p1 : p2;
+            let target = pemainKe === 1 ? p2 : p1;
+
+            if (aksi === 'serang') {
+                hasil = pelaku.serang(target);
+                tulisLog(`⚔️ ${pelaku.nama} menyerang ${target.nama} sebesar ${hasil.dmg} DMG!`);
+                efekVisual(pemainKe === 1 ? "card-p2" : "card-p1", "shake");
+
+            } else if (aksi === 'skill') {
+                hasil = pelaku.skill(target);
+                if (hasil.tipe === 'gagal') {
+                    alert(hasil.msg);
+                    return;
+                }
+                tulisLog(`🔥 ${pelaku.nama} menggunakan SKILL! ${hasil.dmg} DMG!`);
+                efekVisual(pemainKe === 1 ? "card-p2" : "card-p1", "shake");
+
+            } else if (aksi === 'makan') {
+                hasil = pelaku.makan();
+                tulisLog(`🍔 ${pelaku.nama} makan. HP +${hasil.pulihH}, Energi +${hasil.pulihE}.`);
+                efekVisual(pemainKe === 1 ? "card-p1" : "card-p2", "shake");
+            }
+
+            updateUI();
+            cekKemenangan();
+
+            // NEXT TURN
+            if (!gameSelesai) {
+                giliran = giliran === 1 ? 2 : 1;
+                updateStatus(`Giliran: Player ${giliran}`);
+                updateUI();
+            }
+        }
+
+        // CEK MENANG / KALAH
+        function cekKemenangan() {
+            if (p2.hp <= 0) {
+                gameSelesai = true;
+                tulisLog(`🏆 MENANG! ${p2.nama} telah dikalahkan!`);
+                updateStatus("PLAYER 1 MENANG!");
+            } 
+            else if (p1.hp <= 0) {
+                gameSelesai = true;
+                tulisLog(`💀 ${p1.nama} tumbang...`);
+                updateStatus("PLAYER 2 MENANG!");
+            }
+        }
+
+        // UPDATE UI
+        function updateUI() {
+            // P1
+            document.getElementById('name-p1').innerText = p1.nama;
+            document.getElementById('hp-text-p1').innerText = `${p1.hp}/${p1.maxHp}`;
+            document.getElementById('en-text-p1').innerText = `${p1.energi}/${p1.maxEnergi}`;
+            document.getElementById('bar-hp-p1').style.width = (p1.hp / p1.maxHp * 100) + '%';
+            document.getElementById('bar-en-p1').style.width = (p1.energi / p1.maxEnergi * 100) + '%';
+
+            // P2
+            document.getElementById('name-p2').innerText = p2.nama;
+            document.getElementById('hp-text-p2').innerText = `${p2.hp}/${p2.maxHp}`;
+            document.getElementById('en-text-p2').innerText = `${p2.energi}/${p2.maxEnergi}`;
+            document.getElementById('bar-hp-p2').style.width = (p2.hp / p2.maxHp * 100) + '%';
+            document.getElementById('bar-en-p2').style.width = (p2.energi / p2.maxEnergi * 100) + '%';
+
+            // Highlight giliran
+            if (giliran === 1) {
+                enableControls("controls-p1");
+                disableControls("controls-p2");
+
+                document.getElementById("card-p1").classList.add("active");
+                document.getElementById("card-p2").classList.remove("active");
+            } else {
+                enableControls("controls-p2");
+                disableControls("controls-p1");
+
+                document.getElementById("card-p2").classList.add("active");
+                document.getElementById("card-p1").classList.remove("active");
+            }
+        }
+
+        // LOG PERTEMPURAN
+        function tulisLog(pesan) {
+            let logBox = document.getElementById('battle-log');
+            let newEntry = document.createElement('div');
+            newEntry.className = 'log-entry';
+            newEntry.innerHTML = `> ${pesan}`;
+            logBox.prepend(newEntry);
+        }
+
+        function updateStatus(msg) {
+            document.getElementById('game-status').innerText = msg;
+        }
+
+        // EFEK ANIMASI
+        function efekVisual(elementId, animationClass) {
+            let el = document.getElementById(elementId);
+            el.classList.remove(animationClass);
+            void el.offsetWidth; 
+            el.classList.add(animationClass);
+        }
+
+        // DISABLE / ENABLE TOMBOL
+        function disableControls(id) {
+            let btns = document.querySelectorAll(`#${id} button`);
+            btns.forEach(btn => {
+                btn.disabled = true;
+                btn.style.opacity = "0.5";
+                btn.style.cursor = "not-allowed";
+            });
+        }
+
+        function enableControls(id) {
+            if (gameSelesai) return;
+            let btns = document.querySelectorAll(`#${id} button`);
+            btns.forEach(btn => {
+                btn.disabled = false;
+                btn.style.opacity = "1";
+                btn.style.cursor = "pointer";
+            });
+        }
+
+        // RESET GAME
+        function resetGame() {
+            p1 = Pemain('ACHMAD', 100, 10);
+            p2 = Pemain('FAHRUL', 100, 10);
+            giliran = 1;
+            gameSelesai = false;
+            
+            document.getElementById('battle-log').innerHTML = '';
+            tulisLog("Sistem Online. MODE: Player vs Player");
+            updateStatus("Giliran: Player 1");
+            updateUI();
+        }
+    </script>
+</body>
+</html>
